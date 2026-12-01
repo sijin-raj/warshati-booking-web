@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import PaymentLogos from "./PaymentLogos";
 import { CalendarClock, Check } from "lucide-react";
 import CarWashMark from "./CarWashMark";
 import type { CarWashInfo } from "@/lib/api";
@@ -254,6 +255,7 @@ export default function CarWashBooking({ garageId, info }: { garageId: string; i
           <div className="rounded-2xl bg-white p-4 text-[14px]">
             <h3 className="font-bold">{tx.payOnline}</h3>
             <p className="text-[12px] text-[#71717a]">{tx.payOnlineHint}</p>
+<PaymentLogos className="mt-2" />
             <p className="mt-2 text-[12px] text-[#71717a]">{tx.holdNote}</p>
           </div>
         )}
