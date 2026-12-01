@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import PaymentLogos from "./PaymentLogos";
 import { Car, CalendarClock, Check, ChevronLeft, ChevronRight, Droplets, Phone, Search, Snowflake, Sparkles, Wrench, CircleDot, ShieldCheck, UserRound, MapPin, Clock } from "lucide-react";
 import type { BookingConfig, CarWashInfo } from "@/lib/api";
 import { parsePhone } from "@/lib/phone";
@@ -693,6 +694,7 @@ export default function BookingWizard({ config, wash }: { config: BookingConfig;
                   <div className="mt-4 rounded-2xl bg-white p-4 text-[14px]">
                     <h3 className="font-bold">{wt.payOnline}</h3>
                     <p className="text-[12px] text-[#71717a]">{wt.payOnlineHint}</p>
+<PaymentLogos className="mt-2" />
                     <p className="mt-2 text-[12px] text-[#71717a]">{wt.holdNote}</p>
                   </div>
                 )}
