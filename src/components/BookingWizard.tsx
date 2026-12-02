@@ -72,14 +72,14 @@ const WASH_TEXT = {
     group: "Car wash", price: "Price", vatNote: "Includes {vat} SAR VAT (15%)", inclVat: "incl. VAT", sr: "SAR", total: "Total incl. 15% VAT", plateRequired: "Plate number is required for a car wash",
     verifyBtn: "Send code", verifySent: "We sent a 6-digit code to your WhatsApp.", confirmCode: "Verify", verified: "Number verified",
     resend: "Resend code", verifyNeeded: "Verify your number to continue", manage: "Change or cancel booking", sending: "Booking…",
-    failed: "Couldn't complete the booking. Please try again.", ref: "Booking no.",
+    failed: "Couldn't complete the booking. Please try again.", blocked: "We can't take an online booking for this number. Please contact the garage.", ref: "Booking no.",
     payOnline: "Pay online now", payOnlineHint: "Card, mada or Apple Pay — secured by MyFatoorah", payAndConfirm: "Pay {amount} SAR & confirm", redirecting: "Taking you to payment…", holdNote: "Your time is held while you pay.", termsLink: "Terms & policy", policyAgree: "I understand this booking is non-refundable. I can reschedule it once; if I miss the new time too, the amount is not refunded.", oneKind: "A car wash is booked on its own — other services are cleared.",
   },
   ar: {
     group: "غسيل السيارة", price: "السعر", vatNote: "يشمل {vat} ر.س ضريبة القيمة المضافة (15%)", inclVat: "شامل الضريبة", sr: "ر.س", total: "الإجمالي شامل ضريبة 15%", plateRequired: "رقم اللوحة مطلوب لحجز الغسيل",
     verifyBtn: "إرسال الرمز", verifySent: "أرسلنا رمزًا من 6 أرقام إلى واتساب.", confirmCode: "تحقق", verified: "تم التحقق من الرقم",
     resend: "إعادة إرسال الرمز", verifyNeeded: "تحقق من رقمك للمتابعة", manage: "تغيير الموعد أو الإلغاء", sending: "جارٍ الحجز…",
-    failed: "تعذّر إكمال الحجز. حاول مرة أخرى.", ref: "رقم الحجز",
+    failed: "تعذّر إكمال الحجز. حاول مرة أخرى.", blocked: "لا يمكن إتمام الحجز عبر الموقع لهذا الرقم. يرجى التواصل مع المركز.", ref: "رقم الحجز",
     payOnline: "ادفع الآن عبر الإنترنت", payOnlineHint: "بطاقة أو مدى أو Apple Pay — بحماية MyFatoorah", payAndConfirm: "ادفع {amount} ر.س وأكّد الحجز", redirecting: "جارٍ تحويلك إلى الدفع…", holdNote: "موعدك محجوز أثناء الدفع.", termsLink: "الشروط والسياسة", policyAgree: "أفهم أن هذا الحجز غير قابل للاسترداد. يمكنني تغيير الموعد مرة واحدة، وإذا لم أحضر في الموعد الجديد فلن يُسترد المبلغ.", oneKind: "يُحجز الغسيل بشكل منفصل — تمت إزالة الخدمات الأخرى.",
   },
 } as const;
@@ -360,7 +360,7 @@ export default function BookingWizard({ config, wash }: { config: BookingConfig;
       });
       if (!res.ok) {
         const j = await res.json().catch(() => ({}));
-        setError(res.status === 429 || j?.error ? String(j?.error ?? t("details.failed")) : t("details.failed"));
+        setError(j?.code === "customer_blocked" ? wt.blocked : res.status === 429 || j?.error ? String(j?.error ?? t("details.failed")) : t("details.failed"));
         return;
       }
       const j = await res.json();
@@ -391,7 +391,7 @@ export default function BookingWizard({ config, wash }: { config: BookingConfig;
       </header>
       {/* Mobile only: on desktop the dark service panel beside the form already fills that role. */}
       <BannerCarousel banners={config.banners?.some((b) => b.imageUrl) ? config.banners : DEFAULT_BANNERS} className="lg:hidden" />
-      <div className="grid flex-1 content-start items-stretch gap-5 lg:grid-cols-2">
+      <div className="grid flex-1 content-start items-stretch gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <aside className="relative hidden overflow-hidden rounded-[28px] bg-[#111] shadow-[0_20px_50px_rgba(0,0,0,0.12)] lg:flex">
           {/* Desktop slides (the mobile carousel above the form is hidden at this width); the default banner when the garage uploaded no desktop artwork */}
           <BannerCarousel variant="desktop" banners={config.banners?.some((b) => b.desktopImageUrl) ? config.banners : DEFAULT_DESKTOP_BANNERS} />
