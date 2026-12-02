@@ -94,6 +94,11 @@ function serviceIcon(name: string) {
   return Wrench;
 }
 
+/** Built-in artwork for services the garage gave no icon of its own: air conditioning gets the cold-air icon. */
+function defaultServiceImage(name: string): string | null {
+  return /\b(a\/?c|air[\s-]?con\w*|air conditioning|cooling)\b|تكييف|مكيف|تبريد/i.test(name) ? "/service-icons/ac.webp" : null;
+}
+
 /**
  * A service's own icon, drawn the same size every time: always shown whole (never cropped) and centred in the same square tile, so
  * icons of any shape (square, wide, tall) end up with a matching visual size.
@@ -539,6 +544,7 @@ export default function BookingWizard({ config, wash }: { config: BookingConfig;
                   {filtered.map((s) => {
                     const on = selected.includes(s.id);
                     const Icon = serviceIcon(s.name);
+                    const iconSrc = s.imageUrl || defaultServiceImage(s.name);
                     return (
                       <li key={s.id}>
                         <button
@@ -547,10 +553,10 @@ export default function BookingWizard({ config, wash }: { config: BookingConfig;
                           onClick={() => { track(on ? "deselect_service" : "select_service", { service: s.name }); setWashId(null); setSelected((p) => (on ? p.filter((x) => x !== s.id) : [...p, s.id])); }}
                           className={`flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 bg-white p-3 text-start transition active:scale-[0.98] ${on ? "border-[#e8201c] shadow-[0_8px_20px_rgba(232,32,28,0.15)]" : "border-transparent"}`}
                         >
-                          {s.imageUrl ? (
+                          {iconSrc ? (
                             // The garage's own service icon (Settings → Booking Form); a check badge marks the selection.
                             <span className="relative h-10 w-10 shrink-0">
-                              <ServiceImg src={s.imageUrl} />
+                              <ServiceImg src={iconSrc} />
                               {on && <span className="cta absolute -end-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full text-white ring-2 ring-white"><Check className="h-2.5 w-2.5" /></span>}
                             </span>
                           ) : (
@@ -569,7 +575,7 @@ export default function BookingWizard({ config, wash }: { config: BookingConfig;
                 </ul>
                 {washFiltered.length > 0 && (
                   <>
-                    <div className="mb-2 mt-4 flex items-center gap-2 text-[12px] font-bold uppercase tracking-wide text-[#52525b]"><CarWashMark className="h-5 w-5 rounded-md" />{wt.group}</div>
+                    <div className="mb-2 mt-4 flex items-center gap-2 text-[12px] font-bold uppercase tracking-wide text-[#52525b]"><CarWashMark className="h-5 w-5" />{wt.group}</div>
                     <ul className="grid grid-cols-2 gap-2.5">
                       {washFiltered.map((s) => {
                         const on = washId === s.id;
@@ -579,7 +585,7 @@ export default function BookingWizard({ config, wash }: { config: BookingConfig;
                               onClick={() => { setSelected([]); setWashId(on ? null : s.id); }}
                               className={`flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 bg-white p-3 text-start transition active:scale-[0.98] ${on ? "border-[#e8201c] shadow-[0_8px_20px_rgba(232,32,28,0.15)]" : "border-transparent"}`}>
                               <span className="relative h-10 w-10 shrink-0">
-                                <CarWashMark className="h-10 w-10" />
+                                <CarWashMark className="h-10 w-10" src="/service-icons/car-wash.webp?v=2" />
                                 {on && <span className="cta absolute -end-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full text-white ring-2 ring-white"><Check className="h-2.5 w-2.5" /></span>}
                               </span>
                               <span className="min-w-0">
