@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   if (!body) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
 
   // Only forward the fields a customer may set.
-  const allowed = ["customerName", "customerPhone", "customerEmail", "vehicleBrand", "vehicleYear", "vehicleModel", "plateNumber", "serviceType", "notes", "preferredDate"];
+  const allowed = ["customerName", "customerPhone", "customerEmail", "vehicleBrand", "vehicleYear", "vehicleModel", "plateNumber", "serviceType", "notes", "preferredDate", "campaign", "utmSource", "utmMedium"];
   const payload = Object.fromEntries(allowed.filter((k) => body[k] !== undefined).map((k) => [k, body[k]]));
 
   const res = await fetch(apiUrl(`/api/public/bookings?garageId=${garageId}`), {
