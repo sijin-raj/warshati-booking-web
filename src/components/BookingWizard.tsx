@@ -118,6 +118,20 @@ function BrandLogo({ logo }: { logo: string | null }) {
   return <img src={`/api/car-logo?src=${encodeURIComponent(logo)}`} alt="" loading="lazy" onError={() => setFailed(true)} className="h-8 w-8 object-contain" />;
 }
 
+/** Campaign tag from the link the customer arrived on (?utm_campaign=…), remembered for the visit so it survives page changes. */
+function readCampaign(): { campaign?: string; utmSource?: string; utmMedium?: string } {
+  if (typeof window === "undefined") return {};
+  try {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("utm_campaign") || q.get("utm_source") || q.get("utm_medium")) {
+      sessionStorage.setItem("wz_utm", JSON.stringify({ campaign: q.get("utm_campaign"), utmSource: q.get("utm_source"), utmMedium: q.get("utm_medium") }));
+    }
+    const saved = JSON.parse(sessionStorage.getItem("wz_utm") ?? "{}");
+    const clean = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 80) : undefined);
+    return { campaign: clean(saved.campaign), utmSource: clean(saved.utmSource), utmMedium: clean(saved.utmMedium) };
+  } catch { return {}; }
+}
+
 export default function BookingWizard({ config, wash }: { config: BookingConfig; wash?: CarWashInfo | null }) {
   const { t, locale, dir } = useI18n();
   const wt = WASH_TEXT[locale === "ar" ? "ar" : "en"];
@@ -170,6 +184,7 @@ export default function BookingWizard({ config, wash }: { config: BookingConfig;
   const [bookingId, setBookingId] = useState<number | null>(null);
   // Ad conversion: fires once, only when a booking has actually been saved. A car wash paid online is not
   // confirmed yet at this point, so it is counted on the manage page after payment.
+  useEffect(() => { readCampaign(); }, []);
   useEffect(() => {
     if (bookingId !== null) measureAppointment();
   }, [bookingId]);
@@ -361,6 +376,7 @@ export default function BookingWizard({ config, wash }: { config: BookingConfig;
           serviceType: chosen.map((s) => s.name).join(", "),
           notes: notes.trim() || undefined,
           preferredDate: needsSchedule && slot ? slot.iso : undefined,
+          ...readCampaign(),
         }),
       });
       if (!res.ok) {
