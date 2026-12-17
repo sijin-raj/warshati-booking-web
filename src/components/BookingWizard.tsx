@@ -118,19 +118,29 @@ function BrandLogo({ logo }: { logo: string | null }) {
   return <img src={`/api/car-logo?src=${encodeURIComponent(logo)}`} alt="" loading="lazy" onError={() => setFailed(true)} className="h-8 w-8 object-contain" />;
 }
 
-/** Campaign tag from the link the customer arrived on (?utm_campaign=…), remembered for the visit so it survives page changes. */
-function readCampaign(): { campaign?: string; utmSource?: string; utmMedium?: string } {
+/** Ad platforms that add a click id to the link when someone taps an ad. */
+const CLICK_PARAMS: [string, string][] = [["fbclid", "meta"], ["gclid", "google"], ["wbraid", "google"], ["gbraid", "google"], ["ttclid", "tiktok"], ["ScCid", "snap"], ["sccid", "snap"]];
+
+/** Campaign tags and ad click id from the link the customer arrived on, remembered for the visit so they survive page changes. */
+function readCampaign(): { campaign?: string; utmSource?: string; utmMedium?: string; clickId?: string; clickPlatform?: string } {
   if (typeof window === "undefined") return {};
   try {
     const q = new URLSearchParams(window.location.search);
-    if (q.get("utm_campaign") || q.get("utm_source") || q.get("utm_medium")) {
-      sessionStorage.setItem("wz_utm", JSON.stringify({ campaign: q.get("utm_campaign"), utmSource: q.get("utm_source"), utmMedium: q.get("utm_medium") }));
+    const prev = JSON.parse(sessionStorage.getItem("wz_utm") ?? "{}");
+    const click = CLICK_PARAMS.find(([k]) => q.get(k));
+    if (q.get("utm_campaign") || q.get("utm_source") || q.get("utm_medium") || click) {
+      sessionStorage.setItem("wz_utm", JSON.stringify({
+        campaign: q.get("utm_campaign") ?? prev.campaign, utmSource: q.get("utm_source") ?? prev.utmSource, utmMedium: q.get("utm_medium") ?? prev.utmMedium,
+        clickId: click ? q.get(click[0]) : prev.clickId, clickPlatform: click ? click[1] : prev.clickPlatform,
+      }));
     }
     const saved = JSON.parse(sessionStorage.getItem("wz_utm") ?? "{}");
-    const clean = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 80) : undefined);
-    return { campaign: clean(saved.campaign), utmSource: clean(saved.utmSource), utmMedium: clean(saved.utmMedium) };
+    const clean = (v: unknown, max = 80) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined);
+    return { campaign: clean(saved.campaign), utmSource: clean(saved.utmSource), utmMedium: clean(saved.utmMedium), clickId: clean(saved.clickId, 200), clickPlatform: clean(saved.clickPlatform) };
   } catch { return {}; }
 }
+
+const HEARD_OPTIONS = ["instagram", "tiktok", "snapchat", "facebook", "x", "google", "youtube", "whatsapp", "friend", "passing_by", "other"] as const;
 
 export default function BookingWizard({ config, wash }: { config: BookingConfig; wash?: CarWashInfo | null }) {
   const { t, locale, dir } = useI18n();
@@ -177,6 +187,7 @@ export default function BookingWizard({ config, wash }: { config: BookingConfig;
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [notes, setNotes] = useState("");
+  const [heardFrom, setHeardFrom] = useState("");
   const [phoneTouched, setPhoneTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -334,7 +345,7 @@ export default function BookingWizard({ config, wash }: { config: BookingConfig;
     try {
       const res = await fetch(`/api/car-wash/book?garageId=${config.id}`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ serviceId: washService.id, slot: slot.iso, customerName: name.trim(), customerPhone: parsePhone(phone), plateNumber: plate || undefined, vehicleMake: make || undefined, vehicleModel: model || undefined, vehicleYear: year ? Number(year) : undefined, lang: locale === "ar" ? "ar" : "en", verifyToken: verifyToken || undefined, payOnline: payOnline || undefined, acceptPolicy: payOnline && wash?.nonRefundable ? true : undefined, returnBase: payOnline ? window.location.origin : undefined, ...readCampaign() }),
+        body: JSON.stringify({ serviceId: washService.id, slot: slot.iso, customerName: name.trim(), customerPhone: parsePhone(phone), plateNumber: plate || undefined, vehicleMake: make || undefined, vehicleModel: model || undefined, vehicleYear: year ? Number(year) : undefined, lang: locale === "ar" ? "ar" : "en", verifyToken: verifyToken || undefined, payOnline: payOnline || undefined, acceptPolicy: payOnline && wash?.nonRefundable ? true : undefined, returnBase: payOnline ? window.location.origin : undefined, heardFrom: heardFrom || undefined, ...readCampaign() }),
       });
       const j = await res.json().catch(() => ({}));
       if (res.ok && j.paymentUrl) {
@@ -376,7 +387,7 @@ export default function BookingWizard({ config, wash }: { config: BookingConfig;
           serviceType: chosen.map((s) => s.name).join(", "),
           notes: notes.trim() || undefined,
           preferredDate: needsSchedule && slot ? slot.iso : undefined,
-          ...readCampaign(),
+          heardFrom: heardFrom || undefined, ...readCampaign(),
         }),
       });
       if (!res.ok) {
@@ -692,6 +703,13 @@ export default function BookingWizard({ config, wash }: { config: BookingConfig;
                       <input className={inputCls} dir="ltr" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
                     </label>
                   )}
+                  <label className="block" data-testid="heard-from">
+                    <span className={labelCls}>{t("details.heardFrom")} <span className="font-normal normal-case tracking-normal text-[#a1a1aa]">({t("common.optional")})</span></span>
+                    <select className={inputCls} value={heardFrom} onChange={(e) => setHeardFrom(e.target.value)}>
+                      <option value="">{t("details.heardFromPlaceholder")}</option>
+                      {HEARD_OPTIONS.map((o) => <option key={o} value={o}>{t(`details.heard.${o}`)}</option>)}
+                    </select>
+                  </label>
                   {show("notes") && !washMode && (
                     <label className="block">
                       <span className={labelCls}>{fields.notes?.label || t("details.notes")}{!req("notes") && <span className="font-normal normal-case tracking-normal text-[#a1a1aa]"> ({t("common.optional")})</span>}</span>
